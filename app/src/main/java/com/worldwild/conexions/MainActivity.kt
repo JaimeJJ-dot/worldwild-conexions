@@ -19,6 +19,11 @@ import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (BuildConfig.DEBUG) {
+            DependencySmokeTest.runTest(applicationContext)
+        }
+
         enableEdgeToEdge()
         setContent {
             WorldWildConexionsTheme {
