@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.worldwild.conexions.ui.components.PermissionGate
 import com.worldwild.conexions.ui.screens.ChatScreen
 import com.worldwild.conexions.ui.screens.HomeScreen
 import com.worldwild.conexions.ui.screens.HostScreen
@@ -38,16 +39,20 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("host") {
-                            HostScreen(
-                                onNavigateBack = { navController.popBackStack() },
-                                onNavigateToChat = { navController.navigate("chat") }
-                            )
+                            PermissionGate {
+                                HostScreen(
+                                    onNavigateBack = { navController.popBackStack() },
+                                    onNavigateToChat = { navController.navigate("chat") }
+                                )
+                            }
                         }
                         composable("join") {
-                            JoinScreen(
-                                onNavigateBack = { navController.popBackStack() },
-                                onNavigateToChat = { navController.navigate("chat") }
-                            )
+                            PermissionGate {
+                                JoinScreen(
+                                    onNavigateBack = { navController.popBackStack() },
+                                    onNavigateToChat = { navController.navigate("chat") }
+                                )
+                            }
                         }
                         composable("chat") {
                             ChatScreen(

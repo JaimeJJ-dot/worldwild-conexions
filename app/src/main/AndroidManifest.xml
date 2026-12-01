@@ -2,6 +2,51 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Wi-Fi State & Change: Required for Wi-Fi LAN / P2P / Hotspot fallback in Nearby Connections (discovery & connection) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- Bluetooth & Bluetooth Admin: Classic Bluetooth discovery, advertising, and connection for API <= 30 -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+
+    <!-- Coarse Location: Required for BLE scanning on Android 8/9 (API 24-28) during discovery -->
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        android:maxSdkVersion="28" />
+
+    <!-- Fine Location: Required for Wi-Fi and Bluetooth discovery/advertising on Android 10-11 (API 29-31) -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="31" />
+
+    <!-- Bluetooth Advertise (API 31+): Required to advertise presence to nearby devices (Advertising) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+
+    <!-- Bluetooth Connect (API 31+): Required to connect to paired or discovered Bluetooth devices (Connection) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Bluetooth Scan (API 31+): Required to discover nearby Bluetooth devices (Discovery) -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+
+    <!-- Nearby Wi-Fi Devices (API 32+): Required for Wi-Fi Aware/P2P discovery and connection without deriving device location -->
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+
+    <!-- Hardware feature: Bluetooth is required for Nearby Connections P2P -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="true" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
