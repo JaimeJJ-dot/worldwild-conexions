@@ -36,7 +36,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Display Name TextField
             OutlinedTextField(
@@ -76,7 +76,56 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Language Model Download Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val langDisplay = Locale.forLanguageTag(uiState.nativeLanguage).displayLanguage
+                    Text(
+                        text = "Modelo ML Kit ($langDisplay): ${if (uiState.isModelDownloaded) "Descargado (Listo offline)" else "No descargado"}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (!uiState.isModelDownloaded) {
+                        Button(
+                            onClick = { viewModel.downloadLanguageModel() },
+                            enabled = !uiState.isDownloadingModel,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (uiState.isDownloadingModel) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Descargando modelo...")
+                            } else {
+                                Text("Descargar paquete de idioma")
+                            }
+                        }
+                    }
+                    uiState.modelDownloadStatusMessage?.let { msg ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (uiState.isModelDownloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Host Button
             Button(

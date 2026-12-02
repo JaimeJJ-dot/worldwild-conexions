@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.worldwild.conexions.data.preferences.UserPreferences
+import com.worldwild.conexions.translation.ModelManager
+import com.worldwild.conexions.translation.TranslationModelManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,11 +20,15 @@ data class HomeUiState(
     val nativeLanguage: String = "en",
     val availableLanguages: List<String> = emptyList(),
     val isNameValid: Boolean = false,
-    val isReadyToProceed: Boolean = false
+    val isReadyToProceed: Boolean = false,
+    val isModelDownloaded: Boolean = false,
+    val isDownloadingModel: Boolean = false,
+    val modelDownloadStatusMessage: String? = null
 )
 
 class HomeViewModel(
-    private val userPreferences: UserPreferences
+    private val userPreferences: UserPreferences,
+    private val modelManager: ModelManager = TranslationModelManager()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -50,6 +56,7 @@ class HomeViewModel(
                     isReadyToProceed = validateName(savedName) && savedLang.isNotBlank()
                 )
             }
+            checkModelStatus(savedLang)
         }
     }
 
@@ -77,6 +84,30 @@ class HomeViewModel(
         }
         viewModelScope.launch {
             userPreferences.setNativeLanguage(code)
+        }
+        checkModelStatus(code)
+    }
+
+    fun checkModelStatus(lang: String) {
+        viewModelScope.launch {
+            val downloaded = modelManager.isDownloaded(lang)
+            _uiState.update { it.copy(isModelDownloaded = downloaded) }
+        }
+    }
+
+    fun downloadLanguageModel() {
+        val lang = _uiState.value.nativeLanguage
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDownloadingModel = true, modelDownloadStatusMessage = null) }
+            val result = modelManager.download(lang, requireWifi = false)
+            val downloaded = modelManager.isDownloaded(lang)
+            _uiState.update {
+                it.copy(
+                    isDownloadingModel = false,
+                    isModelDownloaded = downloaded,
+                    modelDownloadStatusMessage = if (result.isSuccess) "¡Modelo descargado con éxito!" else result.exceptionOrNull()?.localizedMessage
+                )
+            }
         }
     }
 

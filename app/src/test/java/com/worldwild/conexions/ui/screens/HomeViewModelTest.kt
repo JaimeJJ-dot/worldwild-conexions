@@ -2,8 +2,13 @@ package com.worldwild.conexions.ui.screens
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.worldwild.conexions.data.preferences.UserPreferences
+import com.worldwild.conexions.translation.ModelDownloadState
+import com.worldwild.conexions.translation.ModelManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.*
 import org.junit.After
 import org.junit.Assert.*
@@ -11,6 +16,16 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+
+class FakeModelManager : ModelManager {
+    private val _downloadStates = MutableStateFlow<Map<String, ModelDownloadState>>(emptyMap())
+    override val downloadStates: StateFlow<Map<String, ModelDownloadState>> = _downloadStates.asStateFlow()
+
+    override suspend fun isDownloaded(lang: String): Boolean = true
+    override suspend fun download(lang: String, requireWifi: Boolean): Result<Unit> = Result.success(Unit)
+    override suspend fun delete(lang: String): Result<Unit> = Result.success(Unit)
+    override suspend fun downloadedLanguages(): Set<String> = setOf("en", "es")
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -32,7 +47,7 @@ class HomeViewModelTest {
             produceFile = { temporaryFolder.newFile("test_preferences.preferences_pb") }
         )
         userPreferences = UserPreferences(testDataStore)
-        viewModel = HomeViewModel(userPreferences)
+        viewModel = HomeViewModel(userPreferences, FakeModelManager())
     }
 
     @After
