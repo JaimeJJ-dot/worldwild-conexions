@@ -9,25 +9,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.worldwild.conexions.data.model.ConnectionState
+import com.worldwild.conexions.data.repository.HandshakeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HostScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToChat: () -> Unit,
+    onNavigateToChat: (String, String, String) -> Unit,
     viewModel: HostViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val connState by viewModel.connectionState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(connState) {
-        when (connState) {
-            is ConnectionState.Connected -> {
-                onNavigateToChat()
+    LaunchedEffect(uiState.handshakeState) {
+        when (val hState = uiState.handshakeState) {
+            is HandshakeState.Ready -> {
+                onNavigateToChat(hState.peerName, uiState.localLanguage, hState.peerLanguage)
             }
-            is ConnectionState.Error -> {
-                snackbarHostState.showSnackbar((connState as ConnectionState.Error).message)
+            is HandshakeState.Failed -> {
+                snackbarHostState.showSnackbar("Handshake fallido: ${hState.reason}")
             }
             else -> {}
         }
@@ -88,11 +89,12 @@ fun HostScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    val statusText = when (connState) {
-                        is ConnectionState.Advertising -> "Esperando conexión..."
-                        is ConnectionState.Connecting -> "Conectando con el dispositivo..."
-                        is ConnectionState.Connected -> "¡Conectado!"
-                        is ConnectionState.Error -> "Error de conexión"
+                    val statusText = when {
+                        connState is ConnectionState.Advertising -> "Esperando conexión..."
+                        connState is ConnectionState.Connecting -> "Conectando con el dispositivo..."
+                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Pending -> "Intercambiando idiomas (Handshake)..."
+                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Ready -> "¡Listo para chatear!"
+                        uiState.handshakeState is HandshakeState.Failed -> "Error en handshake de idiomas"
                         else -> "Iniciando..."
                     }
 
@@ -102,7 +104,7 @@ fun HostScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    if (connState is ConnectionState.Error) {
+                    if (connState is ConnectionState.Error || uiState.handshakeState is HandshakeState.Failed) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { viewModel.regenerateCode() }) {
                             Text("Reintentar")

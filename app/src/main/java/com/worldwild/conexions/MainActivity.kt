@@ -10,9 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.worldwild.conexions.data.repository.ChatRepository
 import com.worldwild.conexions.translation.DefaultTranslationService
 import com.worldwild.conexions.translation.TranslationModelManager
@@ -59,7 +61,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 onNavigateToHost = { navController.navigate("host") },
                                 onNavigateToJoin = { navController.navigate("join") },
-                                onNavigateToChat = { navController.navigate("chat") },
+                                onNavigateToChat = { navController.navigate("chat?peerName=Compañero&localLang=es&peerLang=en") },
                                 onNavigateToLanguages = { navController.navigate("languages") },
                                 viewModel = viewModel
                             )
@@ -73,7 +75,9 @@ class MainActivity : ComponentActivity() {
                                 )
                                 HostScreen(
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToChat = { navController.navigate("chat") },
+                                    onNavigateToChat = { peerName, localLang, peerLang ->
+                                        navController.navigate("chat?peerName=$peerName&localLang=$localLang&peerLang=$peerLang")
+                                    },
                                     viewModel = viewModel
                                 )
                             }
@@ -83,11 +87,13 @@ class MainActivity : ComponentActivity() {
                                 val context = LocalContext.current
                                 val app = context.applicationContext as WorldWildApp
                                 val viewModel: JoinViewModel = viewModel(
-                                    factory = JoinViewModelFactory(app.nearbyConnectionManager)
+                                    factory = JoinViewModelFactory(app.userPreferences, app.nearbyConnectionManager)
                                 )
                                 JoinScreen(
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToChat = { navController.navigate("chat") },
+                                    onNavigateToChat = { peerName, localLang, peerLang ->
+                                        navController.navigate("chat?peerName=$peerName&localLang=$localLang&peerLang=$peerLang")
+                                    },
                                     viewModel = viewModel
                                 )
                             }
@@ -101,7 +107,18 @@ class MainActivity : ComponentActivity() {
                                 viewModel = viewModel
                             )
                         }
-                        composable("chat") {
+                        composable(
+                            route = "chat?peerName={peerName}&localLang={localLang}&peerLang={peerLang}",
+                            arguments = listOf(
+                                navArgument("peerName") { type = NavType.StringType; defaultValue = "Compañero" },
+                                navArgument("localLang") { type = NavType.StringType; defaultValue = "es" },
+                                navArgument("peerLang") { type = NavType.StringType; defaultValue = "en" }
+                            )
+                        ) { backStackEntry ->
+                            val peerName = backStackEntry.arguments?.getString("peerName") ?: "Compañero"
+                            val localLang = backStackEntry.arguments?.getString("localLang") ?: "es"
+                            val peerLang = backStackEntry.arguments?.getString("peerLang") ?: "en"
+
                             val context = LocalContext.current
                             val app = context.applicationContext as WorldWildApp
                             val modelManager = TranslationModelManager()
@@ -111,17 +128,17 @@ class MainActivity : ComponentActivity() {
                             val chatRepo = ChatRepository(
                                 transport = app.nearbyConnectionManager,
                                 translationService = translationService,
-                                localLanguage = "es",
-                                peerLanguage = "en",
-                                peerName = "Compañero",
+                                localLanguage = localLang,
+                                peerLanguage = peerLang,
+                                peerName = peerName,
                                 scope = scope
                             )
                             val viewModel: ChatViewModel = viewModel(
                                 factory = ChatViewModelFactory(
                                     chatRepository = chatRepo,
-                                    peerName = "Compañero",
-                                    localLanguage = "es",
-                                    peerLanguage = "en",
+                                    peerName = peerName,
+                                    localLanguage = localLang,
+                                    peerLanguage = peerLang,
                                     savedStateHandle = SavedStateHandle()
                                 )
                             )

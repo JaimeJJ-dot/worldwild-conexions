@@ -8,28 +8,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.worldwild.conexions.data.repository.HandshakeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToChat: () -> Unit,
+    onNavigateToChat: (String, String, String) -> Unit,
     viewModel: JoinViewModel
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.scanState) {
-        when (uiState.scanState) {
-            is JoinScanState.Connected -> {
-                onNavigateToChat()
+    LaunchedEffect(uiState.handshakeState) {
+        when (val hState = uiState.handshakeState) {
+            is HandshakeState.Ready -> {
+                onNavigateToChat(hState.peerName, uiState.localLanguage, hState.peerLanguage)
             }
-            is JoinScanState.Error -> {
-                snackbarHostState.showSnackbar((uiState.scanState as JoinScanState.Error).message)
-            }
-            is JoinScanState.InvalidQr -> {
-                snackbarHostState.showSnackbar("Este QR no es de esta app")
+            is HandshakeState.Failed -> {
+                snackbarHostState.showSnackbar("Handshake fallido: ${hState.reason}")
             }
             else -> {}
         }
@@ -99,9 +97,12 @@ fun JoinScreen(
                         Text("Conectando con el anfitrión…")
                     }
                     is JoinScanState.Connected -> {
+                        val statusText = if (uiState.handshakeState is HandshakeState.Ready) "¡Listo para chatear!" else "Intercambiando idiomas (Handshake)..."
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "¡Conectado!",
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = statusText,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
