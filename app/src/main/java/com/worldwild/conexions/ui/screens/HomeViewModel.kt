@@ -19,11 +19,15 @@ data class HomeUiState(
     val displayName: String = "",
     val nativeLanguage: String = "en",
     val availableLanguages: List<String> = emptyList(),
+    val downloadedLanguagesCount: Int = 0,
     val isNameValid: Boolean = false,
+    val nameError: String? = null,
     val isReadyToProceed: Boolean = false,
     val isModelDownloaded: Boolean = false,
     val isDownloadingModel: Boolean = false,
-    val modelDownloadStatusMessage: String? = null
+    val modelDownloadStatusMessage: String? = null,
+    val showLanguageSelector: Boolean = false,
+    val showOfflineLanguagesSheet: Boolean = false
 )
 
 class HomeViewModel(
@@ -39,7 +43,7 @@ class HomeViewModel(
     }
 
     private fun loadInitialData() {
-        val allLangs = TranslateLanguage.getAllLanguages().toList()
+        val allLangs = TranslateLanguage.getAllLanguages().toList().sorted()
         val systemLang = Locale.getDefault().language
         val defaultLang = if (allLangs.contains(systemLang)) systemLang else "en"
 
@@ -47,26 +51,36 @@ class HomeViewModel(
             val savedName = userPreferences.displayName.first()
             val savedLang = userPreferences.nativeLanguage.first() ?: defaultLang
 
+            val nameValid = validateName(savedName)
             _uiState.update { state ->
                 state.copy(
                     availableLanguages = allLangs,
                     nativeLanguage = savedLang,
                     displayName = savedName,
-                    isNameValid = validateName(savedName),
-                    isReadyToProceed = validateName(savedName) && savedLang.isNotBlank()
+                    isNameValid = nameValid,
+                    nameError = if (savedName.isBlank()) "El nombre no puede estar vacío" else null,
+                    isReadyToProceed = nameValid && savedLang.isNotBlank()
                 )
             }
             checkModelStatus(savedLang)
+            refreshDownloadedCount()
         }
     }
 
     fun setDisplayName(name: String) {
         val trimmed = name.take(20)
         val isValid = validateName(trimmed)
+        val error = when {
+            trimmed.isBlank() -> "El nombre no puede estar vacío"
+            trimmed.length > 20 -> "Máximo 20 caracteres"
+            else -> null
+        }
+
         _uiState.update { state ->
             state.copy(
                 displayName = trimmed,
                 isNameValid = isValid,
+                nameError = error,
                 isReadyToProceed = isValid && state.nativeLanguage.isNotBlank()
             )
         }
@@ -79,13 +93,25 @@ class HomeViewModel(
         _uiState.update { state ->
             state.copy(
                 nativeLanguage = code,
-                isReadyToProceed = state.isNameValid && code.isNotBlank()
+                isReadyToProceed = state.isNameValid && code.isNotBlank(),
+                showLanguageSelector = false
             )
         }
         viewModelScope.launch {
             userPreferences.setNativeLanguage(code)
         }
         checkModelStatus(code)
+    }
+
+    fun setShowLanguageSelector(show: Boolean) {
+        _uiState.update { it.copy(showLanguageSelector = show) }
+    }
+
+    fun setShowOfflineLanguagesSheet(show: Boolean) {
+        _uiState.update { it.copy(showOfflineLanguagesSheet = show) }
+        if (show) {
+            refreshDownloadedCount()
+        }
     }
 
     fun checkModelStatus(lang: String) {
@@ -101,6 +127,7 @@ class HomeViewModel(
             _uiState.update { it.copy(isDownloadingModel = true, modelDownloadStatusMessage = null) }
             val result = modelManager.download(lang, requireWifi = false)
             val downloaded = modelManager.isDownloaded(lang)
+            refreshDownloadedCount()
             _uiState.update {
                 it.copy(
                     isDownloadingModel = false,
@@ -108,6 +135,13 @@ class HomeViewModel(
                     modelDownloadStatusMessage = if (result.isSuccess) "¡Modelo descargado con éxito!" else result.exceptionOrNull()?.localizedMessage
                 )
             }
+        }
+    }
+
+    private fun refreshDownloadedCount() {
+        viewModelScope.launch {
+            val downloaded = modelManager.downloadedLanguages()
+            _uiState.update { it.copy(downloadedLanguagesCount = downloaded.size) }
         }
     }
 

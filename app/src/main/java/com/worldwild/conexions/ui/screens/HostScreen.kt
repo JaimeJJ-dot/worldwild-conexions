@@ -2,6 +2,8 @@ package com.worldwild.conexions.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +30,7 @@ fun HostScreen(
                 onNavigateToChat(hState.peerName, uiState.localLanguage, hState.peerLanguage)
             }
             is HandshakeState.Failed -> {
-                snackbarHostState.showSnackbar("Handshake fallido: ${hState.reason}")
+                snackbarHostState.showSnackbar("No se pudo conectar: ${hState.reason}")
             }
             else -> {}
         }
@@ -38,13 +40,13 @@ fun HostScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Crear Chat (Anfitrión)") },
+                title = { Text("Crear chat") },
                 navigationIcon = {
-                    TextButton(onClick = {
+                    IconButton(onClick = {
                         viewModel.cancelAdvertising()
                         onNavigateBack()
                     }) {
-                        Text("Cancelar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 }
             )
@@ -65,7 +67,7 @@ fun HostScreen(
             ) {
                 if (uiState.isExpired) {
                     Text(
-                        text = "El código QR ha expirado (5 min)",
+                        text = "El código QR ha expirado",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -74,40 +76,74 @@ fun HostScreen(
                         Text("Generar nuevo código")
                     }
                 } else {
-                    uiState.qrBitmap?.let { bitmap ->
-                        Image(
-                            bitmap = bitmap,
-                            contentDescription = "Código QR de Emparejamiento",
-                            modifier = Modifier.size(260.dp)
-                        )
+                    Card(
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(4.dp),
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(20.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            uiState.qrBitmap?.let { bitmap ->
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = "Código QR de Emparejamiento",
+                                    modifier = Modifier.size(240.dp)
+                                )
+                            }
+                        }
                     }
+
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
-                        text = "Pídele a la otra persona que escanee este código",
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = "Muestra este código a la otra persona",
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "La conexión se realiza directamente sin internet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(32.dp))
 
                     val statusText = when {
-                        connState is ConnectionState.Advertising -> "Esperando conexión..."
-                        connState is ConnectionState.Connecting -> "Conectando con el dispositivo..."
-                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Pending -> "Intercambiando idiomas (Handshake)..."
-                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Ready -> "¡Listo para chatear!"
-                        uiState.handshakeState is HandshakeState.Failed -> "Error en handshake de idiomas"
-                        else -> "Iniciando..."
+                        connState is ConnectionState.Advertising -> "Esperando escaneo…"
+                        connState is ConnectionState.Connecting -> "Conectando dispositivo…"
+                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Pending -> "Sincronizando idiomas…"
+                        connState is ConnectionState.Connected && uiState.handshakeState is HandshakeState.Ready -> "¡Conectado con éxito!"
+                        uiState.handshakeState is HandshakeState.Failed -> "Error de sincronización"
+                        else -> "Preparando antena P2P…"
                     }
 
-                    Text(
-                        text = "Estado: $statusText",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
 
                     if (connState is ConnectionState.Error || uiState.handshakeState is HandshakeState.Failed) {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                         Button(onClick = { viewModel.regenerateCode() }) {
-                            Text("Reintentar")
+                            Text("Reintentar conexión")
                         }
                     }
                 }

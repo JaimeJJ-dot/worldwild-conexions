@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">WorldWild Conexions</string>
+    <string name="app_tagline">Speak with anyone, in your language</string>
+    <string name="profile_section_title">Your Profile</string>
+    <string name="name_label">What\'s your name?</string>
+    <string name="name_helper">This is what the other person will see</string>
+    <string name="name_error_empty">Name cannot be empty</string>
+    <string name="name_error_long">Maximum 20 characters</string>
+    <string name="language_label">Your Language</string>
+    <string name="model_ready_offline">Ready offline</string>
+    <string name="model_downloading">Downloading…</string>
+    <string name="model_missing">Needs download</string>
+    <string name="model_download_btn">Download</string>
+    <string name="btn_create_chat">Create Chat</string>
+    <string name="btn_create_chat_subtitle">Show a QR code</string>
+    <string name="btn_join_chat">Join with QR</string>
+    <string name="btn_join_chat_subtitle">Scan a friend\'s code</string>
+    <string name="disabled_reason_name">Complete your name to continue</string>
+    <string name="languages_offline_row">Offline Languages</string>
+    <string name="languages_downloaded_count">%d downloaded</string>
+    <string name="dev_test_button">Development Only</string>
+    <string name="select_language_title">Select your language</string>
+    <string name="search_language_hint">Search language…</string>
+    <string name="manage_languages_title">Offline Language Packs</string>
+    <string name="manage_languages_desc">Download languages to chat without internet connection.</string>
+</resources>

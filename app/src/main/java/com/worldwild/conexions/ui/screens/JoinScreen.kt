@@ -1,6 +1,8 @@
 package com.worldwild.conexions.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,7 +29,7 @@ fun JoinScreen(
                 onNavigateToChat(hState.peerName, uiState.localLanguage, hState.peerLanguage)
             }
             is HandshakeState.Failed -> {
-                snackbarHostState.showSnackbar("Handshake fallido: ${hState.reason}")
+                snackbarHostState.showSnackbar("No se pudo conectar: ${hState.reason}")
             }
             else -> {}
         }
@@ -43,13 +45,13 @@ fun JoinScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Unirse a Chat (Invitado)") },
+                title = { Text("Unirse con QR") },
                 navigationIcon = {
-                    TextButton(onClick = {
+                    IconButton(onClick = {
                         viewModel.cancelDiscovery()
                         onNavigateBack()
                     }) {
-                        Text("Cancelar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 }
             )
@@ -68,63 +70,79 @@ fun JoinScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                when (uiState.scanState) {
-                    is JoinScanState.Scanning -> {
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Escaneando código QR...")
-                    }
-                    is JoinScanState.InvalidQr -> {
-                        Text(
-                            text = "Este QR no es de esta app",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = { viewModel.startScan(context) }) {
-                            Text("Escanear de nuevo")
-                        }
-                    }
-                    is JoinScanState.Discovering -> {
-                        val host = uiState.hostName ?: "anfitrión"
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Buscando a $host…")
-                    }
-                    is JoinScanState.Connecting -> {
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Conectando con el anfitrión…")
-                    }
-                    is JoinScanState.Connected -> {
-                        val statusText = if (uiState.handshakeState is HandshakeState.Ready) "¡Listo para chatear!" else "Intercambiando idiomas (Handshake)..."
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    is JoinScanState.Error -> {
-                        Text(
-                            text = uiState.errorMessage ?: "Error desconocido",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Button(onClick = { viewModel.retryConnection() }) {
-                                Text("Reintentar")
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        when (uiState.scanState) {
+                            is JoinScanState.Scanning -> {
+                                CircularProgressIndicator()
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text("Escaneando código QR…", style = MaterialTheme.typography.titleMedium)
                             }
-                            OutlinedButton(onClick = { viewModel.startScan(context) }) {
-                                Text("Escanear de nuevo")
+                            is JoinScanState.InvalidQr -> {
+                                Text(
+                                    text = "Este código QR no es válido",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Button(onClick = { viewModel.startScan(context) }) {
+                                    Text("Escanear de nuevo")
+                                }
                             }
-                        }
-                    }
-                    else -> {
-                        Button(onClick = { viewModel.startScan(context) }) {
-                            Text("Escanear código QR")
+                            is JoinScanState.Discovering -> {
+                                val host = uiState.hostName ?: "anfitrión"
+                                CircularProgressIndicator()
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text("Buscando a $host…", style = MaterialTheme.typography.titleMedium)
+                            }
+                            is JoinScanState.Connecting -> {
+                                CircularProgressIndicator()
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text("Conectando con el anfitrión…", style = MaterialTheme.typography.titleMedium)
+                            }
+                            is JoinScanState.Connected -> {
+                                val statusText = if (uiState.handshakeState is HandshakeState.Ready) "¡Conectado con éxito!" else "Sincronizando idiomas…"
+                                CircularProgressIndicator()
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            is JoinScanState.Error -> {
+                                Text(
+                                    text = uiState.errorMessage ?: "Error de conexión",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Button(onClick = { viewModel.retryConnection() }) {
+                                        Text("Reintentar")
+                                    }
+                                    OutlinedButton(onClick = { viewModel.startScan(context) }) {
+                                        Text("Escanear")
+                                    }
+                                }
+                            }
+                            else -> {
+                                Button(
+                                    onClick = { viewModel.startScan(context) },
+                                    shape = MaterialTheme.shapes.medium,
+                                    modifier = Modifier.height(50.dp)
+                                ) {
+                                    Text("Escanear código QR")
+                                }
+                            }
                         }
                     }
                 }
