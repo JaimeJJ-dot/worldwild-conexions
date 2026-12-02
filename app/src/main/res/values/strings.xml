@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">WorldWild Conexions</string>
-    <string name="app_tagline">Habla con cualquiera, en tu idioma</string>
+    <string name="app_tagline">Escribes en tu idioma. Te leen en el suyo.</string>
     <string name="profile_section_title">Tu perfil</string>
     <string name="name_label">¿Cómo te llamamos?</string>
     <string name="name_helper">Es lo que verá la otra persona</string>
@@ -9,15 +9,18 @@
     <string name="language_label">Tu idioma</string>
     <string name="model_ready_offline">Listo sin internet</string>
     <string name="model_downloading">Descargando…</string>
-    <string name="model_missing">Falta descargar</string>
+    <string name="model_missing">Falta descargar (~30 MB)</string>
     <string name="model_download_btn">Descargar</string>
     <string name="btn_create_chat">Crear chat</string>
-    <string name="btn_create_chat_subtitle">Muestra un código QR</string>
-    <string name="btn_join_chat">Unirme con QR</string>
-    <string name="btn_join_chat_subtitle">Escanea el código de un amigo</string>
-    <string name="disabled_reason_name">Completa tu nombre para continuar</string>
+    <string name="btn_create_chat_subtitle">Muestra tu código QR</string>
+    <string name="btn_join_chat">Unirme</string>
+    <string name="btn_join_chat_subtitle">Escanea el código de la otra persona</string>
+    <string name="disabled_reason_name">Escribe tu nombre para continuar</string>
     <string name="languages_offline_row">Idiomas sin internet</string>
-    <string name="languages_downloaded_count">%d descargados</string>
+    <plurals name="languages_downloaded_count">
+        <item quantity="one">%d descargado</item>
+        <item quantity="other">%d descargados</item>
+    </plurals>
     <string name="dev_test_button">Solo desarrollo</string>
     <string name="select_language_title">Selecciona tu idioma</string>
     <string name="search_language_hint">Buscar idioma…</string>
