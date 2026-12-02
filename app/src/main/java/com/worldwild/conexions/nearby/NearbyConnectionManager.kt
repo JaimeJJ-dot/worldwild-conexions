@@ -4,9 +4,13 @@ import android.content.Context
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
 import com.worldwild.conexions.data.model.ConnectionState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
 class NearbyConnectionManager(context: Context) {
@@ -22,6 +26,10 @@ class NearbyConnectionManager(context: Context) {
 
     private var hasAcceptedConnection = false
     private var pendingRemoteName = ""
+
+    private var discoveryJob: Job? = null
+    private val pendingEndpoints = mutableListOf<String>()
+    private var activePayload: PairingPayload? = null
 
     fun startAdvertising(code: String, displayName: String) {
         hasAcceptedConnection = false
@@ -48,27 +56,109 @@ class NearbyConnectionManager(context: Context) {
         }
     }
 
+    fun startDiscovery(payload: PairingPayload, scope: CoroutineScope) {
+        activePayload = payload
+        pendingEndpoints.clear()
+        hasAcceptedConnection = false
+        _state.value = ConnectionState.Discovering
+
+        val discoveryOptions = DiscoveryOptions.Builder()
+            .setStrategy(Strategy.P2P_POINT_TO_POINT)
+            .build()
+
+        connectionsClient.startDiscovery(
+            SERVICE_ID,
+            endpointDiscoveryCallback,
+            discoveryOptions
+        ).addOnFailureListener { e ->
+            _state.value = ConnectionState.Error(-1, "Error al iniciar discovery: ${e.localizedMessage}")
+        }
+
+        discoveryJob?.cancel()
+        discoveryJob = scope.launch {
+            delay(30 * 1000L)
+            if (_state.value is ConnectionState.Discovering && pendingEndpoints.isEmpty()) {
+                stopDiscovery()
+                _state.value = ConnectionState.Error(-1, "No se encontró al anfitrión")
+            }
+        }
+    }
+
+    fun stopDiscovery() {
+        discoveryJob?.cancel()
+        connectionsClient.stopDiscovery()
+        if (_state.value is ConnectionState.Discovering) {
+            _state.value = ConnectionState.Idle
+        }
+    }
+
     fun disconnect() {
         connectionsClient.stopAllEndpoints()
         hasAcceptedConnection = false
+        discoveryJob?.cancel()
+        pendingEndpoints.clear()
         _state.value = ConnectionState.Idle
+    }
+
+    private val endpointDiscoveryCallback = object : EndpointDiscoveryCallback() {
+        override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) {
+            if (info.serviceId == SERVICE_ID && info.endpointName == activePayload?.hostName) {
+                if (!pendingEndpoints.contains(endpointId)) {
+                    pendingEndpoints.add(endpointId)
+                    if (_state.value is ConnectionState.Discovering) {
+                        connectToNextEndpoint()
+                    }
+                }
+            }
+        }
+
+        override fun onEndpointLost(endpointId: String) {
+            pendingEndpoints.remove(endpointId)
+        }
+    }
+
+    private fun connectToNextEndpoint() {
+        if (pendingEndpoints.isEmpty()) return
+        val endpointId = pendingEndpoints.first()
+        val code = activePayload?.code ?: return
+
+        _state.value = ConnectionState.Connecting
+        connectionsClient.requestConnection(
+            code,
+            endpointId,
+            connectionLifecycleCallback
+        ).addOnFailureListener { e ->
+            pendingEndpoints.remove(endpointId)
+            if (pendingEndpoints.isNotEmpty()) {
+                connectToNextEndpoint()
+            } else {
+                _state.value = ConnectionState.Error(-1, "Fallo al solicitar conexión: ${e.localizedMessage}")
+            }
+        }
     }
 
     private val connectionLifecycleCallback = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, connectionInfo: ConnectionInfo) {
-            pendingRemoteName = connectionInfo.endpointName
-            val receivedCodeBytes = connectionInfo.endpointName.toByteArray(Charsets.UTF_8)
-            val expectedCodeBytes = (_state.value as? ConnectionState.Advertising)?.code?.toByteArray(Charsets.UTF_8) ?: byteArrayOf()
+            if (_state.value is ConnectionState.Advertising || _state.value is ConnectionState.Connecting) {
+                if (_state.value is ConnectionState.Advertising) {
+                    pendingRemoteName = connectionInfo.endpointName
+                    val receivedCodeBytes = connectionInfo.endpointName.toByteArray(Charsets.UTF_8)
+                    val expectedCodeBytes = (_state.value as? ConnectionState.Advertising)?.code?.toByteArray(Charsets.UTF_8) ?: byteArrayOf()
 
-            val isCodeValid = expectedCodeBytes.isNotEmpty() &&
-                    MessageDigest.isEqual(receivedCodeBytes, expectedCodeBytes)
+                    val isCodeValid = expectedCodeBytes.isNotEmpty() &&
+                            MessageDigest.isEqual(receivedCodeBytes, expectedCodeBytes)
 
-            if (!isCodeValid || hasAcceptedConnection) {
-                connectionsClient.rejectConnection(endpointId)
-            } else {
-                hasAcceptedConnection = true
-                _state.value = ConnectionState.Connecting
-                connectionsClient.acceptConnection(endpointId, payloadCallback)
+                    if (!isCodeValid || hasAcceptedConnection) {
+                        connectionsClient.rejectConnection(endpointId)
+                    } else {
+                        hasAcceptedConnection = true
+                        _state.value = ConnectionState.Connecting
+                        connectionsClient.acceptConnection(endpointId, payloadCallback)
+                    }
+                } else {
+                    _state.value = ConnectionState.Connecting
+                    connectionsClient.acceptConnection(endpointId, payloadCallback)
+                }
             }
         }
 
@@ -76,14 +166,21 @@ class NearbyConnectionManager(context: Context) {
             when (resolution.status.statusCode) {
                 ConnectionsStatusCodes.STATUS_OK -> {
                     stopAdvertising()
-                    _state.value = ConnectionState.Connected(endpointId, pendingRemoteName.ifBlank { "Peer" })
+                    stopDiscovery()
+                    val remoteName = if (pendingRemoteName.isNotBlank()) pendingRemoteName else (activePayload?.hostName ?: "Host")
+                    _state.value = ConnectionState.Connected(endpointId, remoteName)
                 }
                 ConnectionsStatusCodes.STATUS_CONNECTION_REJECTED -> {
-                    hasAcceptedConnection = false
-                    _state.value = ConnectionState.Error(
-                        resolution.status.statusCode,
-                        mapStatusCodeToMessage(resolution.status.statusCode)
-                    )
+                    pendingEndpoints.remove(endpointId)
+                    if (pendingEndpoints.isNotEmpty()) {
+                        connectToNextEndpoint()
+                    } else {
+                        hasAcceptedConnection = false
+                        _state.value = ConnectionState.Error(
+                            resolution.status.statusCode,
+                            "Conexión rechazada por el anfitrión (código incorrecto)"
+                        )
+                    }
                 }
                 else -> {
                     hasAcceptedConnection = false

@@ -21,6 +21,8 @@ import com.worldwild.conexions.ui.screens.HostScreen
 import com.worldwild.conexions.ui.screens.HostViewModel
 import com.worldwild.conexions.ui.screens.HostViewModelFactory
 import com.worldwild.conexions.ui.screens.JoinScreen
+import com.worldwild.conexions.ui.screens.JoinViewModel
+import com.worldwild.conexions.ui.screens.JoinViewModelFactory
 import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
 
 class MainActivity : ComponentActivity() {
@@ -66,9 +68,15 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("join") {
                             PermissionGate {
+                                val context = LocalContext.current
+                                val app = context.applicationContext as WorldWildApp
+                                val viewModel: JoinViewModel = viewModel(
+                                    factory = JoinViewModelFactory(app.nearbyConnectionManager)
+                                )
                                 JoinScreen(
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToChat = { navController.navigate("chat") }
+                                    onNavigateToChat = { navController.navigate("chat") },
+                                    viewModel = viewModel
                                 )
                             }
                         }
