@@ -18,6 +18,8 @@ import com.worldwild.conexions.ui.screens.HomeScreen
 import com.worldwild.conexions.ui.screens.HomeViewModel
 import com.worldwild.conexions.ui.screens.HomeViewModelFactory
 import com.worldwild.conexions.ui.screens.HostScreen
+import com.worldwild.conexions.ui.screens.HostViewModel
+import com.worldwild.conexions.ui.screens.HostViewModelFactory
 import com.worldwild.conexions.ui.screens.JoinScreen
 import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
 
@@ -50,9 +52,15 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("host") {
                             PermissionGate {
+                                val context = LocalContext.current
+                                val app = context.applicationContext as WorldWildApp
+                                val viewModel: HostViewModel = viewModel(
+                                    factory = HostViewModelFactory(app.userPreferences, app.nearbyConnectionManager)
+                                )
                                 HostScreen(
                                     onNavigateBack = { navController.popBackStack() },
-                                    onNavigateToChat = { navController.navigate("chat") }
+                                    onNavigateToChat = { navController.navigate("chat") },
+                                    viewModel = viewModel
                                 )
                             }
                         }
