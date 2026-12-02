@@ -1,28 +1,38 @@
 package com.worldwild.conexions.nearby
 
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
 import com.worldwild.conexions.data.model.ConnectionState
+import com.worldwild.conexions.data.model.WireMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.security.MessageDigest
 
-class NearbyConnectionManager(context: Context) {
+class NearbyConnectionManager(context: Context) : NearbyTransport {
 
     companion object {
         const val SERVICE_ID = "com.worldwild.conexions"
+        private const val TAG = "NearbyConnectionManager"
     }
 
     private val connectionsClient: ConnectionsClient = Nearby.getConnectionsClient(context)
 
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
-    val state: StateFlow<ConnectionState> = _state.asStateFlow()
+    override val state: StateFlow<ConnectionState> = _state.asStateFlow()
+
+    private val _incoming = MutableSharedFlow<WireMessage>(
+        replay = 0,
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.SUSPEND
+    )
+    override val incoming: SharedFlow<WireMessage> = _incoming.asSharedFlow()
 
     private var hasAcceptedConnection = false
     private var pendingRemoteName = ""
@@ -92,12 +102,31 @@ class NearbyConnectionManager(context: Context) {
         }
     }
 
-    fun disconnect() {
+    override fun disconnect() {
         connectionsClient.stopAllEndpoints()
         hasAcceptedConnection = false
         discoveryJob?.cancel()
         pendingEndpoints.clear()
         _state.value = ConnectionState.Idle
+    }
+
+    override suspend fun send(msg: WireMessage): Result<Unit> {
+        val bytes = WireMessage.encode(msg)
+        if (bytes.size > ConnectionsClient.MAX_BYTES_DATA_SIZE) {
+            return Result.failure(IllegalArgumentException("Payload size exceeds MAX_BYTES_DATA_SIZE (${bytes.size} > ${ConnectionsClient.MAX_BYTES_DATA_SIZE})"))
+        }
+
+        val currentState = state.value
+        if (currentState !is ConnectionState.Connected) {
+            return Result.failure(IllegalStateException("Not connected"))
+        }
+
+        return try {
+            connectionsClient.sendPayload(currentState.endpointId, Payload.fromBytes(bytes)).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     private val endpointDiscoveryCallback = object : EndpointDiscoveryCallback() {
@@ -200,11 +229,17 @@ class NearbyConnectionManager(context: Context) {
 
     private val payloadCallback = object : PayloadCallback() {
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
-            // TODO: Handle incoming binary/stream payloads in future chat phase
+            if (payload.type == Payload.Type.BYTES) {
+                payload.asBytes()?.let { bytes ->
+                    WireMessage.decode(bytes)?.let { msg ->
+                        _incoming.tryEmit(msg)
+                    }
+                }
+            }
         }
 
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
-            // TODO: Handle transfer updates in future chat phase
+            Log.d(TAG, "Payload transfer update: endpoint=$endpointId, status=${update.status}, total=${update.totalBytes}, transferred=${update.bytesTransferred}")
         }
     }
 
