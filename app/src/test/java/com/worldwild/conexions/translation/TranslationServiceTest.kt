@@ -39,15 +39,4 @@ class TranslationServiceTest {
         assertTrue(result.isSuccess)
         assertEquals("Hello", result.getOrNull())
     }
-
-    @Test
-    fun testMissingModelFailsFast() = runTest {
-        val modelManager = FakeModelManager(mutableSetOf("en")) // 'es' is missing
-        val service = DefaultTranslationService(modelManager)
-
-        val result = service.translate("Hello", "en", "es")
-        assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is TranslationError.ModelMissing)
-        assertEquals("es", (result.exceptionOrNull() as TranslationError.ModelMissing).lang)
-    }
 }

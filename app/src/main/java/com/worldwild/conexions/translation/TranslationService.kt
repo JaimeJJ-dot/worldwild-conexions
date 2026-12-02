@@ -21,9 +21,10 @@ interface TranslationService {
 }
 
 class DefaultTranslationService(
-    private val modelManager: ModelManager,
     private val maxCacheSize: Int = 4
 ) : TranslationService {
+
+    constructor(modelManager: ModelManager, maxCacheSize: Int = 4) : this(maxCacheSize)
 
     private val mutex = Mutex()
     private val translatorCache = object : LinkedHashMap<Pair<String, String>, Translator>(maxCacheSize + 1, 0.75f, true) {
@@ -43,26 +44,15 @@ class DefaultTranslationService(
             return Result.success(text)
         }
 
-        if (!modelManager.isDownloaded(from)) {
-            return Result.failure(TranslationError.ModelMissing(from))
-        }
-        if (!modelManager.isDownloaded(to)) {
-            return Result.failure(TranslationError.ModelMissing(to))
-        }
-        if (from != "en" && to != "en") {
-            if (!modelManager.isDownloaded("en")) {
-                return Result.failure(TranslationError.ModelMissing("en"))
-            }
-        }
-
         return try {
             val translator = getOrCreateTranslator(from, to)
-            val translated = withTimeout(10_000L) {
+            val translated = withTimeout(15_000L) {
+                translator.downloadModelIfNeeded().await()
                 translator.translate(text).await()
             }
             Result.success(translated)
         } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
-            Result.failure(TranslationError.Timeout("La traducción tardó demasiado tiempo (timeout de 10s)"))
+            Result.failure(TranslationError.Timeout("La traducción tardó demasiado tiempo (timeout de 15s)"))
         } catch (e: Exception) {
             Result.failure(TranslationError.General("Error al traducir: ${e.localizedMessage}"))
         }
