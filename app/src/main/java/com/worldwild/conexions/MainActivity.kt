@@ -29,6 +29,9 @@ import com.worldwild.conexions.ui.screens.HostViewModelFactory
 import com.worldwild.conexions.ui.screens.JoinScreen
 import com.worldwild.conexions.ui.screens.JoinViewModel
 import com.worldwild.conexions.ui.screens.JoinViewModelFactory
+import com.worldwild.conexions.ui.screens.LanguageManagerScreen
+import com.worldwild.conexions.ui.screens.LanguageManagerViewModel
+import com.worldwild.conexions.ui.screens.LanguageManagerViewModelFactory
 import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToHost = { navController.navigate("host") },
                                 onNavigateToJoin = { navController.navigate("join") },
                                 onNavigateToChat = { navController.navigate("chat") },
+                                onNavigateToLanguages = { navController.navigate("languages") },
                                 viewModel = viewModel
                             )
                         }
@@ -87,6 +91,15 @@ class MainActivity : ComponentActivity() {
                                     viewModel = viewModel
                                 )
                             }
+                        }
+                        composable("languages") {
+                            val viewModel: LanguageManagerViewModel = viewModel(
+                                factory = LanguageManagerViewModelFactory()
+                            )
+                            LanguageManagerScreen(
+                                onNavigateBack = { navController.popBackStack() },
+                                viewModel = viewModel
+                            )
                         }
                         composable("chat") {
                             val context = LocalContext.current

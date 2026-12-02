@@ -15,6 +15,7 @@ fun HomeScreen(
     onNavigateToHost: () -> Unit,
     onNavigateToJoin: () -> Unit,
     onNavigateToChat: () -> Unit,
+    onNavigateToLanguages: () -> Unit,
     viewModel: HomeViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,6 +124,16 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Manage Languages Button
+            OutlinedButton(
+                onClick = onNavigateToLanguages,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Gestionar más idiomas")
             }
 
             Spacer(modifier = Modifier.height(24.dp))
