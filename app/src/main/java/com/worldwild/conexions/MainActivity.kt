@@ -8,12 +8,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.worldwild.conexions.data.repository.ChatRepository
+import com.worldwild.conexions.translation.DefaultTranslationService
+import com.worldwild.conexions.translation.TranslationModelManager
 import com.worldwild.conexions.ui.components.PermissionGate
 import com.worldwild.conexions.ui.screens.ChatScreen
+import com.worldwild.conexions.ui.screens.ChatViewModel
+import com.worldwild.conexions.ui.screens.ChatViewModelFactory
 import com.worldwild.conexions.ui.screens.HomeScreen
 import com.worldwild.conexions.ui.screens.HomeViewModel
 import com.worldwild.conexions.ui.screens.HomeViewModelFactory
@@ -24,6 +30,8 @@ import com.worldwild.conexions.ui.screens.JoinScreen
 import com.worldwild.conexions.ui.screens.JoinViewModel
 import com.worldwild.conexions.ui.screens.JoinViewModelFactory
 import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,8 +89,34 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         composable("chat") {
+                            val context = LocalContext.current
+                            val app = context.applicationContext as WorldWildApp
+                            val modelManager = TranslationModelManager()
+                            val translationService = DefaultTranslationService(modelManager)
+                            val scope = CoroutineScope(Dispatchers.Main)
+                            
+                            val chatRepo = ChatRepository(
+                                transport = app.nearbyConnectionManager,
+                                translationService = translationService,
+                                localLanguage = "es",
+                                peerLanguage = "en",
+                                peerName = "Compañero",
+                                scope = scope
+                            )
+                            val viewModel: ChatViewModel = viewModel(
+                                factory = ChatViewModelFactory(
+                                    chatRepository = chatRepo,
+                                    peerName = "Compañero",
+                                    localLanguage = "es",
+                                    peerLanguage = "en",
+                                    savedStateHandle = SavedStateHandle()
+                                )
+                            )
                             ChatScreen(
-                                onNavigateBack = { navController.popBackStack() }
+                                onNavigateBack = {
+                                    navController.popBackStack("home", inclusive = false)
+                                },
+                                viewModel = viewModel
                             )
                         }
                     }

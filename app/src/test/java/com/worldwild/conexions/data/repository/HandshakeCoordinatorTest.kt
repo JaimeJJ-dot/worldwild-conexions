@@ -19,7 +19,7 @@ class FakeNearbyTransport : NearbyTransport {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
     override val state: StateFlow<ConnectionState> = _state.asStateFlow()
 
-    private val _incoming = MutableSharedFlow<WireMessage>(extraBufferCapacity = 64)
+    private val _incoming = MutableSharedFlow<WireMessage>(replay = 10, extraBufferCapacity = 64)
     override val incoming: SharedFlow<WireMessage> = _incoming.asSharedFlow()
 
     val sentMessages = mutableListOf<WireMessage>()
@@ -29,8 +29,8 @@ class FakeNearbyTransport : NearbyTransport {
         _state.value = newState
     }
 
-    suspend fun emitIncoming(msg: WireMessage) {
-        _incoming.emit(msg)
+    fun emitIncoming(msg: WireMessage) {
+        _incoming.tryEmit(msg)
     }
 
     override suspend fun send(msg: WireMessage): Result<Unit> {
