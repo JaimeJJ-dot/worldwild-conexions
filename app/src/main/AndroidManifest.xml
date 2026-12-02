@@ -42,12 +42,13 @@
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="s" />
 
-    <!-- Hardware feature: Bluetooth is required for Nearby Connections P2P -->
+    <!-- Hardware feature: Bluetooth hardware is strictly required for Nearby Connections P2P -->
     <uses-feature
         android:name="android.hardware.bluetooth"
         android:required="true" />
 
     <application
+        android:name=".WorldWildApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

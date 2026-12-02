@@ -7,12 +7,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.worldwild.conexions.ui.components.PermissionGate
 import com.worldwild.conexions.ui.screens.ChatScreen
 import com.worldwild.conexions.ui.screens.HomeScreen
+import com.worldwild.conexions.ui.screens.HomeViewModel
+import com.worldwild.conexions.ui.screens.HomeViewModelFactory
 import com.worldwild.conexions.ui.screens.HostScreen
 import com.worldwild.conexions.ui.screens.JoinScreen
 import com.worldwild.conexions.ui.theme.WorldWildConexionsTheme
@@ -32,10 +36,16 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     NavHost(navController = navController, startDestination = "home") {
                         composable("home") {
+                            val context = LocalContext.current
+                            val app = context.applicationContext as WorldWildApp
+                            val viewModel: HomeViewModel = viewModel(
+                                factory = HomeViewModelFactory(app.userPreferences)
+                            )
                             HomeScreen(
                                 onNavigateToHost = { navController.navigate("host") },
                                 onNavigateToJoin = { navController.navigate("join") },
-                                onNavigateToChat = { navController.navigate("chat") }
+                                onNavigateToChat = { navController.navigate("chat") },
+                                viewModel = viewModel
                             )
                         }
                         composable("host") {
